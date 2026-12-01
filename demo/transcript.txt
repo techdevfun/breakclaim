@@ -1,0 +1,100 @@
+# breakclaim demo - real CLI output
+# (the Anthropic lattice claim of 2026-11-30, evaluated against
+#  the scaffold inventory; the rank-2 claim is a SYNTHETIC
+#  fixture that splits ML-KEM-512 from ML-KEM-768.)
+
+$ breakclaim init demo-crypto
+Created demo-crypto/breakclaim.json
+Created demo-crypto/claims/anthropic-2026-11-30.json
+Next: breakclaim evaluate claims/anthropic-2026-11-30.json --inventory breakclaim.json
+
+$ cd demo-crypto
+
+$ breakclaim evaluate claims/anthropic-2026-11-30.json --inventory breakclaim.json
+Claim: Galactic quasi-polynomial quantum algorithms for integral and module lattices
+Status: published (confidence: unverified)
+Mosca horizon Z: 15 years to CRQC (configurable in breakclaim.json)
+
+ASSET         SCHEME      VERDICT       MOSCA
+------------  ----------  ------------  -----
+tls-main      ML-KEM-768  MONITOR       7+5=12 vs Z=15
+code-signing  RSA-2048    UNAFFECTED    n/a (signature)
+vpn-gateway   X25519      HNDL-EXPOSED  12+4=16 vs Z=15 EXPOSED
+
+- tls-main (ML-KEM-768): INSUFFICIENT-EVIDENCE: claim states no absolute numeric rank and degree bound (stated only as: polylogarithmic rank: d <= log^O(1) n; no absolute numeric rank bound stated for n = 256). Cannot compare with ML-KEM-768 (rank 3, degree 256). Watch for a version of the claim that states numbers. Claim notes: Paper itself: algorithms are 'not practical for the parameter sets of ML-KEM and ML-DSA'. CIRG (2026-11-30): even 2^1000 quantum operations fall far below the attack cost for ML-KEM-512 and ML-DSA-44. Claims are not yet independently verified and not peer reviewed. Does not concern RSA: no factoring claim is made.
+- code-signing (RSA-2048): claim targets module-lattice; asset is factoring (RSA-2048) - different problem family, the claim does not apply. Mosca: not applicable (signature assets are prospective only).
+- vpn-gateway (X25519): HNDL-EXPOSED (Mosca): shelf life 12y + migration 4y = 16y > 15y to CRQC. Data recorded today can be decrypted later. Claim verdict was UNAFFECTED: claim targets module-lattice; asset is elliptic-curve (X25519) - different problem family, the claim does not apply.
+
+Overall: HNDL-EXPOSED
+exit: 1
+
+$ breakclaim check
+breakclaim check: HNDL-EXPOSED (1 MONITOR, 1 UNAFFECTED, 1 HNDL-EXPOSED) - claim anthropic-2026-11-30 [published]
+exit: 1
+
+$ breakclaim evaluate claims/anthropic-2026-11-30.json --inventory breakclaim.json --json > baseline.json
+exit: 1
+
+$ breakclaim diff --baseline baseline.json
+Baseline claim: anthropic-2026-11-30 -> current claim: anthropic-2026-11-30
+No regression: no verdict got worse, no new claim, no status advance.
+
+$ breakclaim explain mosca
+Mosca: harvest now, decrypt later (X + Y > Z)
+------------------------------------------------
+Mosca's rule, from "Quantum Threat Timeline" (Mosca, 2015, updated in
+the Global Risk Institute reports):
+
+  X = shelf life: years the data must stay secret
+  Y = migration time: years to move the system to post-quantum crypto
+  Z = years until a cryptographically relevant quantum computer (CRQC)
+
+If X + Y > Z, an attacker can record your encrypted traffic today and
+decrypt it once a CRQC exists. The asset is HNDL-EXPOSED, whatever any
+single break claim says. Mosca is computed per asset, independent of
+any claim.
+
+Defaults in breakclaim: Z = 15 years. That is a planning assumption
+from the Global Risk Institute 2025 band (51-70% probability of a CRQC
+within 15 years; 28-49% within 10 years), not a prediction. Override it
+in breakclaim.json ("yearsToCrqc") and the output prints the Z in use.
+
+Scope: Mosca applies to key-exchange / confidentiality assets (TLS,
+VPN, encrypted backups). Signature assets are prospective only: a
+future CRQC cannot retroactively forge a signature on a document that
+was already verified, so signatures never get HNDL-EXPOSED here.
+
+CRQC status: no cryptographically relevant quantum computer has been
+demonstrated as of 2026-12-01. Estimates for RSA-2048: Gidney (Google,
+May 2025), under 1 million noisy qubits in under a week; Google
+Quantum AI (Mar 2026), about 1,200 logical qubits and under 500,000
+physical qubits in minutes for 256-bit ECC.
+
+Sources: Mosca 2015; Global Risk Institute "Quantum Threat Timeline
+Report 2025"; Gidney 2025; Google Quantum AI 2026. Verified 2026-12-01.
+
+$ cd ..
+
+$ breakclaim evaluate claims/synthetic-mlkem512-rank2.json --inventory examples/inventory-full.json
+Claim: SYNTHETIC: quantum algorithm for module lattices of rank up to 2, degree up to 128
+Status: preprint (confidence: unverified)
+Mosca horizon Z: 15 years to CRQC (configurable in breakclaim.json)
+
+ASSET         SCHEME      VERDICT       MOSCA
+------------  ----------  ------------  -----
+tls-legacy    ML-KEM-512  AT-RISK       7+5=12 vs Z=15
+tls-main      ML-KEM-768  NOT-REACHED   7+5=12 vs Z=15
+vpn-old       RSA-1024    UNAFFECTED    5+6=11 vs Z=15
+code-signing  RSA-2048    UNAFFECTED    n/a (signature)
+db-backup     AES-128     HNDL-EXPOSED  12+4=16 vs Z=15 EXPOSED
+vpn-gateway   X25519      HNDL-EXPOSED  12+4=16 vs Z=15 EXPOSED
+
+- tls-legacy (ML-KEM-512): claim bounds reach ML-KEM-512 (rank 2 vs 2, degree 128 vs 256), CONDITIONAL on the claim verifying - status is preprint (unverified), not yet peer-reviewed or independent-reproduction.
+- tls-main (ML-KEM-768): claim reaches rank 2 and degree 128; ML-KEM-768 runs rank 3 and degree 256 (margin rank +1, degree +128).
+- vpn-old (RSA-1024): claim targets module-lattice; asset is factoring (RSA-1024) - different problem family, the claim does not apply.
+- code-signing (RSA-2048): claim targets module-lattice; asset is factoring (RSA-2048) - different problem family, the claim does not apply. Mosca: not applicable (signature assets are prospective only).
+- db-backup (AES-128): HNDL-EXPOSED (Mosca): shelf life 12y + migration 4y = 16y > 15y to CRQC. Data recorded today can be decrypted later. Claim verdict was UNAFFECTED: claim targets module-lattice; asset is symmetric (AES-128) - different problem family, the claim does not apply.
+- vpn-gateway (X25519): HNDL-EXPOSED (Mosca): shelf life 12y + migration 4y = 16y > 15y to CRQC. Data recorded today can be decrypted later. Claim verdict was UNAFFECTED: claim targets module-lattice; asset is elliptic-curve (X25519) - different problem family, the claim does not apply.
+
+Overall: HNDL-EXPOSED
+exit: 1
